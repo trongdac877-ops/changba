@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liver - Tin tức</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --mint: #8fffd9; --line: #262626; --card: #0b0b0b; --muted: #a8a8a8; }
+  body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; padding: 32px 20px; line-height: 1.5; }
+  .container { max-width: 900px; margin: 0 auto; }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+
+  header { border-bottom: 1px solid #333; padding-bottom: 14px; margin-bottom: 34px; display: flex; align-items: baseline; gap: 8px; }
+  h1.main-title { font-size: calc(32px * var(--fs, 1)); font-weight: 800; }
+  .sub-title { color: #ccc; font-size: calc(12px * var(--fs, 1)); font-weight: 600; text-decoration: none; border-bottom: 2px dotted #888; }
+  .sub-title:hover { color: #fff; }
+  h2 { font-size: calc(20px * var(--fs, 1)); margin-bottom: 16px; }
+
+  .news-item { display: flex; gap: 16px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; cursor: pointer; transition: border-color .2s, transform .2s; }
+  .news-item:hover { border-color: #777; transform: translateY(-2px); }
+  .news-thumb { width: 140px; height: 94px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #1a1a1a; }
+  .news-content { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .news-title { font-size: calc(15px * var(--fs, 1)); font-weight: 700; }
+  .news-meta, .news-date { font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
+  .days-ago { color: var(--mint); }
+
+  section { margin-bottom: 48px; }
+
+  .btn { display: inline-flex; align-items: center; border: 1px solid #555; border-radius: 999px; background: transparent; padding: 10px 18px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; cursor: pointer; text-decoration: none; color: #fff; }
+  .btn:hover { border-color: #fff; background: #161616; }
+  .status { font-size: calc(12px * var(--fs, 1)); color: var(--muted); margin-top: 10px; }
+
+  /* ====== HỎI ====== */
+  .ask { display: flex; flex-direction: column; align-items: center; gap: 16px; border-top: 1px solid #1e1e1e; padding-top: 28px; }
+  .pill { color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; border: 1px solid #333; border-radius: 999px; background: #0b0b0b; padding: 8px 16px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; cursor: pointer; }
+  .pill:hover { border-color: #888; }
+
+  .pill:disabled { opacity: .6; cursor: default; }
+  .reply { width: 100%; max-width: 640px; }
+  .reply[hidden] { display: none; }
+  .thinking { color: #888; font-size: calc(13px * var(--fs, 1)); margin-bottom: 8px; }
+  .answer { color: #fff; font-size: calc(15px * var(--fs, 1)); line-height: 1.75; white-space: pre-wrap; }
+
+  /* ====== BÀI BÁO ====== */
+  dialog { width: 100%; height: 100%; max-width: 100%; max-height: 100%; border: 0; background: #000; color: #fff; overflow-y: auto; }
+  .read-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--mint); }
+  .article-close { position: fixed; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #555; background: #111; font-size: calc(22px * var(--fs, 1)); cursor: pointer; }
+  .article-hero { width: 100%; height: 36vh; min-height: 200px; object-fit: cover; display: block; }
+  .article-body { max-width: 760px; margin: 0 auto; padding: 28px 20px 70px; }
+  .article-tag { color: var(--mint); font-size: calc(12px * var(--fs, 1)); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .article-title { font-size: calc(30px * var(--fs, 1)); line-height: 1.3; margin: 10px 0 14px; }
+  .article-info { font-size: calc(13px * var(--fs, 1)); color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 24px; }
+  .article-text p { font-size: calc(16.5px * var(--fs, 1)); line-height: 1.8; color: #d5d5d5; margin-bottom: 18px; }
+
+  @media (max-width: 600px) {
+    .news-thumb { width: 96px; height: 70px; }
+    .news-title { font-size: calc(14px * var(--fs, 1)); }
+    .article-title { font-size: calc(24px * var(--fs, 1)); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  .gear { position: fixed; top: 14px; right: 14px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid #555; background: #111; font-size: 20px; cursor: pointer; z-index: 5; }
+  .panel { position: fixed; top: 64px; right: 14px; width: 240px; background: #111; border: 1px solid #444; border-radius: 12px; padding: 14px; z-index: 5; font-size: 14px; }
+  .panel[hidden] { display: none; }
+  .row { display: flex; gap: 6px; margin: 6px 0 12px; }
+  .row button { flex: 1; padding: 7px 0; border: 1px solid #555; border-radius: 8px; background: transparent; cursor: pointer; }
+  .row button[aria-pressed="true"] { border: 2px solid #12956b; font-weight: 700; }
+  header { padding-right: 52px; }
+  [data-bg] { --mint: #08714f; --line: #d4d4d4; --muted: #555; }
+  [data-bg="light"] { --page: #fff; --card: #f5f5f5; }
+  [data-bg="cream"] { --page: #f6edda; --card: #fdf7ea; }
+  [data-bg] body, [data-bg] dialog { background: var(--page); color: #161616; }
+  [data-bg] :is(.answer, .article-text p, section p, .sub-title, .sub-title:hover) { color: #222 !important; }
+  [data-bg] :is(.btn, .pill) { color: #161616; background: var(--card); }
+  [data-bg] :is(.gear, .panel, .article-close) { background: var(--card); color: #161616; }
+  .thinking.shine { width: fit-content; background: linear-gradient(100deg, #777 40%, #fff 50%, #777 60%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 1.6s linear infinite; }
+  [data-bg] .thinking.shine { background-image: linear-gradient(100deg, #555 40%, #c9c9c9 50%, #555 60%); }
+  @keyframes shine { from { background-position: 100% 0; } to { background-position: -66% 0; } }
+  .answer.typing::after { content: "..."; display: inline-block; width: 1.5em; overflow: hidden; vertical-align: bottom; animation: dots 1s steps(4) infinite; }
+  @keyframes dots { from { width: 0; } to { width: 1.5em; } }
+  @media (prefers-reduced-motion: reduce) { .thinking.shine, .answer.typing::after { animation: none; } }
+  .gear { display: grid; place-items: center; }
+  .panel:not([hidden]) { display: flex; flex-direction: column; gap: 10px; width: min(280px, calc(100vw - 28px)); padding: 18px; border-radius: 18px; box-shadow: 0 12px 32px #0006; }
+  .panel label { display: flex; justify-content: space-between; }
+  .panel input { width: 100%; accent-color: #12956b; }
+  .panel .row { margin: 0; }
+  .row [data-v] { background: #000; color: #fff; }
+  .row [data-v="light"] { background: #fff; color: #111; }
+  .row [data-v="cream"] { background: #f6edda; color: #111; }
+  .reset { background: none; border: 0; text-decoration: underline; cursor: pointer; align-self: flex-end; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .actions[hidden] { display: none; }
+  .actions button { border: 1px solid #555; background: transparent; border-radius: 8px; padding: 6px 10px; font-size: calc(13px * var(--fs, 1)); cursor: pointer; }
+  .actions button[aria-pressed="true"] { border-color: #12956b; box-shadow: inset 0 0 0 1px #12956b; }
+  header { align-items: center; padding-right: 0; position: relative; }
+  h1.main-title { line-height: 1; }
+  header .gear { position: static; margin-left: auto; width: 40px; height: 40px; flex-shrink: 0; }
+  header .panel { position: absolute; top: calc(100% + 8px); right: 0; }
+  .panel .row { gap: 4px; padding: 4px; border: 1px solid #8886; border-radius: 12px; }
+  .row [data-v] { border: 0; }
+  .reply { max-width: 640px; border: 1px solid #333; border-radius: 20px; padding: 18px; background: var(--card); }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .top .thinking { margin: 0; }
+  .logo { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #8883; }
+  .fold { margin-left: auto; }
+  .fold[aria-expanded="false"] { transform: rotate(180deg); }
+  #replyBody[hidden], #actions[hidden] { display: none; }
+  .answer { margin-top: 14px; }
+  .src { margin-top: 16px; border: 1px solid #8886; border-radius: 999px; background: none; padding: 8px 14px; font-weight: 700; font-size: calc(13px * var(--fs, 1)); cursor: pointer; }
+  .actions { justify-content: space-between; max-width: 300px; margin-top: 8px; }
+  .actions .ico, .ico { border: 0; background: none; padding: 8px; cursor: pointer; display: grid; place-items: center; color: var(--muted); }
+  .actions .ico[aria-pressed="true"] { color: var(--mint); box-shadow: none; }
+  .pill[hidden] { display: none; }
+  .answer { text-indent: 0; line-height: 1.65; }
+</style>
+<style>
+.reply:not([hidden]){animation:grow .45s cubic-bezier(.2,.8,.2,1);transform-origin:top left;overflow:hidden}
+@keyframes grow{from{opacity:0;max-height:48px;transform:scale(.92)}to{opacity:1;max-height:600px;transform:none}}
+.actions .ico{cursor:pointer;transition:transform .15s}
+.actions .ico:active{transform:scale(.85)}
+.vote[aria-pressed="true"] svg{fill:currentColor;fill-opacity:.35}
+.ico.done{color:#4ade80}
+.vote[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.reply:not([hidden]){animation:none}}
+</style>
+<style>
+.ask{display:grid;grid-template-columns:1fr 1fr;gap:10px;justify-items:stretch;width:100%;max-width:640px;margin-inline:auto}
+.ask>.pill{width:100%;height:44px;margin:0!important;justify-content:center;box-sizing:border-box}
+.ask>.reply{grid-column:1/-1;justify-self:center}
+.ask>.reply:not([hidden])~.pill{grid-column:1/-1}
+.ask>[hidden]{display:none!important}
+.gear,.panel{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.06) 45%,rgba(255,255,255,.14))!important;border:1px solid rgba(255,255,255,.3)!important;-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -1px 1px rgba(255,255,255,.15),0 10px 30px rgba(0,0,0,.35)!important}
+:root[data-bg="light"] .gear,:root[data-bg="light"] .panel,:root[data-bg="cream"] .gear,:root[data-bg="cream"] .panel{border-color:rgba(0,0,0,.14)!important}
+.panel button{background-color:rgba(128,128,128,.16);border:1px solid rgba(128,128,128,.3);border-radius:10px}
+.gear{transition:transform .15s}.gear:active{transform:scale(.9)}
+</style>
+<style>
+.ask>.reply{background:#0b0c0e;color:#e7e9ea;border:1px solid #2f3336;border-radius:28px;padding:22px 20px;text-align:left}
+.reply .top{display:flex;align-items:center;gap:10px}
+.reply .top .logo{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#14202c;color:#4a99e9}
+.reply .top b{font-size:18px}
+.reply #thinking{color:#71767b;font-size:15px}
+.reply .fold{margin-left:auto;color:#4a99e9}
+.reply .answer{font-size:17px;line-height:1.6;white-space:pre-wrap}
+.reply .src{display:inline-flex;align-items:center;gap:10px;background:none;color:#e7e9ea;border:1px solid #2f3336;border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer}
+.reply .actions{display:flex;gap:18px;margin-top:14px}
+.reply .actions .ico{background:none;border:0;padding:4px;color:#71767b}
+.reply .actions .ico.done{color:#4ade80}
+.reply .actions .vote[aria-pressed="true"]{color:#4a99e9}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1 class="main-title">Liver</h1>
+    <span style="color:#777">/</span>
+    <a href="https://changbaka.com/xmap" target="_blank" rel="noopener" class="sub-title">thuộc xMAP</a>
+<button type="button" class="gear" id="gear" aria-label="Cài đặt" aria-expanded="false">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="currentColor"/><circle cx="15" cy="17" r="2.5" fill="currentColor"/></svg>
+</button>
+<div class="panel" id="panel" hidden>
+  <strong>Hiển thị</strong>
+  <label for="scale">Cỡ chữ <output id="scaleOut">100%</output></label>
+  <input type="range" id="scale" min="80" max="140" step="5">
+  <span>Màu nền</span>
+  <div class="row" data-key="bg"><button type="button" data-v="">Tối</button><button type="button" data-v="light">Trắng</button><button type="button" data-v="cream">Kem</button></div>
+  <button type="button" class="reset" id="reset">Đặt lại</button>
+</div>
+
+  </header>
+
+  <section>
+    <h2>Tin tức</h2>
+    <button type="button" class="news-item" id="openArticle">
+      <img src="https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&w=400&q=80" alt="Biểu đồ thị trường" class="news-thumb">
+      <span class="news-content">
+        <span class="news-title">Thông báo đạt 1.000 công suất mua gom bất động sản mỗi ngày</span>
+        <span class="news-meta">Hệ thống đã được nâng cấp lên phiên bản 1.1 và đang hoạt động full công suất.</span>
+        <span class="news-date">23/12/2026 • <span class="days-ago">Đang tính...</span></span>
+      </span>
+    </button>
+  </section>
+
+  <section>
+    <h2>Liên hệ bộ phận hỗ trợ</h2>
+    <p style="color:#ddd;margin-bottom:18px">Không tìm thấy những gì bạn đang tìm kiếm? Liên hệ hỗ trợ khách hàng.</p>
+    <a href="#" class="btn" id="supportBtn">Liên hệ bộ phận hỗ trợ</a>
+    <p class="status" id="supportStatus" role="status"></p>
+    <button type="button" class="btn" onclick="document.getElementById('openArticle').click()">Xem bài đăng</button>
+  </section>
+
+  <div class="ask">
+    <button type="button" class="pill" id="askBtn">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>
+      Hỏi Liver
+    </button>
+    <div class="reply" id="replyBox" hidden>
+      <div class="top">
+        <span class="logo">✦</span><b id="who">Liver</b><span class="thinking" id="thinking" role="status"></span>
+        <button type="button" class="ico fold" id="foldBtn" aria-label="Thu gọn" aria-expanded="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      </div>
+      <div id="replyBody">
+        <p class="answer" id="reply" aria-live="polite"></p>
+        <div id="actions" hidden>
+          <button type="button" class="src" id="srcBtn">1 nguồn: thông báo ngày 23/12</button>
+          <div class="actions">
+            <button type="button" class="ico" id="copyBtn" aria-label="Sao chép"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 4H7a3 3 0 0 0-3 3v9"/></svg></button>
+            <button type="button" class="ico" id="shareBtn" aria-label="Chia sẻ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg></button>
+            <button type="button" class="ico vote" aria-label="Hữu ích" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7c2 0 3 1 2 4l-.5 2H19a2 2 0 0 1 2 2l-2 6a3 3 0 0 1-3 2H7"/></svg></button>
+            <button type="button" class="ico vote" aria-label="Chưa ổn" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13V4H4v9zM7 13l4 7c2 0 3-1 2-4l-.5-2H19a2 2 0 0 0 2-2l-2-6a3 3 0 0 0-3-2H7"/></svg></button>
+            <button type="button" class="ico" id="againBtn" aria-label="Trả lời lại"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 8a8 8 0 0 0-14 1M5 4v5h5M5 16a8 8 0 0 0 14-1M19 20v-5h-5"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="article" aria-labelledby="articleTitle">
+  <div class="read-progress" id="readProgress"></div>
+  <button type="button" class="article-close" id="closeArticle" aria-label="Đóng">×</button>
+  <img src="https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&w=1400&q=85" alt="Biểu đồ thị trường" class="article-hero">
+  <div class="article-body">
+    <span class="article-tag">Thông báo hệ thống</span>
+    <h1 class="article-title" id="articleTitle">Thông báo đạt 1.000 công suất mua gom bất động sản mỗi ngày</h1>
+    <p class="article-info">23/12/2026 • <span class="days-ago">Đang tính...</span> • Phiên bản 1.1</p>
+    <div class="article-text" id="articleText">
+      <p><strong>Liver xMAP</strong> thông báo hệ thống đã đạt mốc <strong>1.000 công suất mua gom bất động sản mỗi ngày</strong>, đánh dấu bước mở rộng quy mô hoạt động.</p>
+      <p>Toàn bộ hệ thống đang <strong>hoạt động full công suất</strong> và đã được nâng cấp lên phiên bản 1.1, hướng tới tốc độ xử lý ổn định và chính xác hơn.</p>
+      <p>Người dùng nên theo dõi các thông báo tiếp theo để cập nhật thay đổi mới. Mọi thắc mắc vui lòng liên hệ bộ phận hỗ trợ.</p>
+    </div>
+    <button type="button" class="btn" id="backArticle">← Quay lại trang tin tức</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+
+  // Điền email hoặc link Zalo/Telegram hỗ trợ, ví dụ: "mailto:hotro@tenmien.com"
+  const SUPPORT_LINK = "";
+
+  // Nút Hỏi Liver: trả lời tự động bằng nội dung soạn sẵn, hiện chữ từ từ
+  const ANSWER = "• Liver xMAP vừa báo tin hệ thống đã đạt mốc 1.000 công suất mua gom bất động sản mỗi ngày (23/12/2026).\n• Bản nâng cấp 1.1 đang chạy hết công suất, với mục tiêu xử lý ổn định và chính xác hơn.\n• Con số này do Liver tự công bố, bài chưa cho biết “công suất” được đo ra sao.";
+  const shown = ANSWER;
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  const btn = $("askBtn");
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.hidden = true;
+    $("actions").hidden = true;
+    $("replyBox").hidden = false;
+    $("reply").textContent = "";
+    $("thinking").textContent = "Đang suy nghĩ";
+    $("thinking").classList.add("shine");
+
+    await wait(5000);
+    $("thinking").textContent = "";
+    $("replyBody").hidden = false;
+    $("thinking").classList.remove("shine");
+    $("thinking").textContent = "Đang viết";
+    $("reply").classList.add("typing");
+
+    for (const word of shown.split(/(\s+)/)) {
+      $("reply").textContent += word;
+      if (word.trim()) await wait(60);
+    }
+    $("reply").classList.remove("typing");
+    btn.disabled = false;
+    $("thinking").textContent = "Đã hoàn thành";
+    $("actions").hidden = false;
+    $("copyBtn").title = "Sao chép";
+  });
+
+  // Số ngày so với ngày phát hành
+  const now = new Date();
+  const diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(2026, 11, 23)) / 86400000);
+  const label = diff === 0 ? "Hôm nay" : diff > 0 ? diff + " ngày trước" : "Còn " + (-diff) + " ngày nữa";
+  document.querySelectorAll(".days-ago").forEach(el => el.textContent = label);
+
+  // Mở / đóng bài báo
+  const article = $("article");
+  $("openArticle").addEventListener("click", () => {
+    article.showModal();
+    article.scrollTop = 0;
+    $("readProgress").style.width = "0";
+    document.body.style.overflow = "hidden";
+  });
+  $("closeArticle").addEventListener("click", () => article.close());
+  $("backArticle").addEventListener("click", () => article.close());
+  article.addEventListener("close", () => document.body.style.overflow = "");
+  article.addEventListener("scroll", () => {
+    const max = article.scrollHeight - article.clientHeight;
+    $("readProgress").style.width = (max > 0 ? article.scrollTop / max * 100 : 0) + "%";
+  });
+
+  $("againBtn").addEventListener("click", () => btn.click());
+  $("copyBtn").addEventListener("click", async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(shown); ok = true; }
+    catch (e) {
+      const t = document.createElement("textarea");
+      t.value = shown; document.body.append(t); t.select();
+      try { ok = document.execCommand("copy"); } catch (x) {}
+      t.remove();
+    }
+    $("thinking").textContent = ok ? "Đã chép" : "Không chép được";
+  });
+  document.querySelectorAll(".vote").forEach(v => v.addEventListener("click", () => {
+    const on = v.getAttribute("aria-pressed") !== "true";
+    document.querySelectorAll(".vote").forEach(x => x.setAttribute("aria-pressed", "false"));
+    v.setAttribute("aria-pressed", on);
+  }));
+
+  $("shareBtn").addEventListener("click", async () => {
+    try {
+      if (navigator.share) await navigator.share({ text: shown });
+      else { await navigator.clipboard.writeText(shown); $("thinking").textContent = "Đã chép để chia sẻ"; }
+    } catch (e) { if (e.name !== "AbortError") $("thinking").textContent = "Không chia sẻ được"; }
+  });
+  $("srcBtn").addEventListener("click", () => $("openArticle").click());
+  $("foldBtn").addEventListener("click", () => {
+    const open = $("replyBody").hidden;
+    $("replyBody").hidden = !open;
+    $("foldBtn").setAttribute("aria-expanded", open);
+  });
+
+  // Cài đặt hiển thị
+  const prefs = { scale: 85, bg: "" };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem("liverPrefs2"))); } catch (e) {}
+  const apply = () => {
+    const root = document.documentElement;
+    document.querySelector(".container").style.zoom = prefs.scale / 100;
+    document.querySelector(".article-body").style.zoom = prefs.scale / 100;
+    $("scale").value = prefs.scale;
+    $("scaleOut").textContent = prefs.scale + "%";
+    if (prefs.bg) root.dataset.bg = prefs.bg; else delete root.dataset.bg;
+    document.querySelectorAll(".row button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === prefs[x.parentElement.dataset.key]));
+  };
+  const toggle = open => { $("panel").hidden = !open; $("gear").setAttribute("aria-expanded", open); };
+  $("gear").addEventListener("click", () => toggle($("panel").hidden));
+  $("panel").addEventListener("click", e => {
+    const x = e.target.closest("button");
+    if (!x || x.id === "reset") return;
+    prefs[x.parentElement.dataset.key] = x.dataset.v;
+    apply();
+    try { localStorage.setItem("liverPrefs2", JSON.stringify(prefs)); } catch (e) {}
+  });
+  const save = () => { apply(); try { localStorage.setItem("liverPrefs2", JSON.stringify(prefs)); } catch (e) {} };
+  $("scale").addEventListener("input", e => { prefs.scale = +e.target.value; save(); });
+  $("reset").addEventListener("click", () => { prefs.scale = 100; prefs.bg = ""; save(); });
+  document.addEventListener("click", e => { if (!e.target.closest("#panel, #gear")) toggle(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") toggle(false); });
+  apply();
+
+  // Hỗ trợ
+  if (SUPPORT_LINK) $("supportBtn").href = SUPPORT_LINK;
+  else $("supportBtn").addEventListener("click", e => {
+    e.preventDefault();
+    $("supportStatus").textContent = "Kênh hỗ trợ đang được cập nhật.";
+  });
+
+})();
+</script>
+<script>
+(function(){
+  var copy=document.getElementById("copyBtn");
+  copy.addEventListener("click",function(){
+    setTimeout(function(){
+      if(document.getElementById("thinking").textContent!=="Đã chép")return;
+      copy.classList.add("done");
+      setTimeout(function(){copy.classList.remove("done")},1500);
+    },100);
+  });
+  var votes=document.querySelectorAll(".vote");
+  votes.forEach(function(b){b.addEventListener("click",function(){
+    var on=b.getAttribute("aria-pressed")==="true";
+    votes.forEach(function(x){x.hidden=on&&x!==b});
+  })});
+  document.getElementById("againBtn").addEventListener("click",function(){
+    var v=document.querySelectorAll(".vote");
+    v.forEach(function(x){x.setAttribute("aria-pressed","false");x.hidden=false});
+  });
+})();
+</script>
+<script>
+(function(){
+  var a=document.getElementById("askBtn");
+  var x=document.createElement("a");
+  x.className="pill";x.textContent="xMAP";
+  x.href="https://changbaka.com/xmap";x.target="_blank";x.rel="noopener";
+  x.style.cssText="display:inline-flex;align-items:center;justify-content:center;margin-left:8px;text-decoration:none;box-sizing:border-box;vertical-align:top";
+  a.after(x);
+  a.addEventListener("click",function(){
+    a.parentNode.appendChild(x);
+    x.style.display="flex";x.style.width="100%";x.style.margin="12px 0 0";
+  });
+})();
+</script>
+<style>
+.panel:not([hidden]){width:auto!important;padding:10px 12px!important;border-radius:999px!important;flex-direction:row!important;align-items:center}
+.panel>*:not(.sw){display:none!important}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px}
+.sw button{width:46px;height:26px;padding:2px;border-radius:999px!important;cursor:pointer}
+.sw i{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0008;transition:transform .25s}
+.sw button[aria-checked="true"] i{transform:translateX(20px)}
+</style>
+<script>
+(function(){
+  var p=document.getElementById("panel"),d=document.createElement("div");
+  d.className="sw";
+  d.innerHTML='<span>Tối</span><button type="button" role="switch" aria-label="Nền trắng"><i></i></button><span>Trắng</span>';
+  p.appendChild(d);
+  var t=d.querySelector("button");
+  function pick(v){p.querySelector('[data-key="bg"] [data-v="'+v+'"]').click();t.setAttribute("aria-checked",v==="light")}
+  var light=document.documentElement.dataset.bg==="light";
+  pick(light?"light":"");
+  t.addEventListener("click",function(e){e.stopPropagation();pick(t.getAttribute("aria-checked")==="true"?"":"light")});
+})();
+</script>
+<style>
+.panel:not([hidden]){flex-direction:column!important;align-items:stretch!important;width:220px!important;border-radius:20px!important;padding:14px!important;gap:10px}
+.panel>label[for="scale"]{display:flex!important;justify-content:space-between}
+.panel>#scale{display:block!important}
+.sw{justify-content:center}
+</style>
+<style>
+#askBtn{background:#1d9bf0;border-color:#1d9bf0;color:#fff}
+#askBtn:hover{background:#1a8cd8;border-color:#1a8cd8}
+</style>
+<style>
+#leave{width:min(320px,calc(100vw - 40px));border:1px solid #8886;border-radius:22px;padding:22px;background:#111;color:#fff;text-align:center}
+#leave[open]{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
+#leave::backdrop{background:#0008;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#leave .r{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#leave .r>*{height:42px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid #555;background:none;color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+#leave .r>a{background:#1d9bf0;border-color:#1d9bf0}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#leave[open]{animation:none}}
+</style>
+<dialog id="leave" aria-labelledby="leaveTitle">
+  <strong id="leaveTitle">Chuyển sang trang khác</strong>
+  <p>Bạn sắp rời trang này để đến changbaka.com/xmap.</p>
+  <div class="r"><button type="button">Ở lại</button><a href="https://changbaka.com/xmap" target="_blank" rel="noopener">Tiếp tục</a></div>
+</dialog>
+<script>
+(function(){
+  var d=document.getElementById("leave");
+  document.addEventListener("click",function(e){
+    var l=e.target.closest('a[href="https://changbaka.com/xmap"]');
+    if(!l||d.contains(l))return;
+    e.preventDefault();d.showModal();
+  });
+  d.querySelector("button").addEventListener("click",function(){d.close()});
+  d.querySelector("a").addEventListener("click",function(){setTimeout(function(){d.close()},0)});
+})();
+</script>
+</body>
+</html>
