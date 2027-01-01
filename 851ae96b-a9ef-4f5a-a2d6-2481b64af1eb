@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Đếm ngược hết năm 2027</title>
+<meta name="claude:search" content="Trang đếm ngược đến hết năm 2027, hiển thị số ngày còn lại. Lưới 365 ô cho thấy những ngày đã qua trong năm, giống tờ lịch tiến độ. Nền đen, có hai nút mở trang cá nhân và báo cáo kết quả năm 2026.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f1;--ink:#123c3a;--soft:#52706c;--cell:#cddbd7;--now:#e0a100;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e2725;--ink:#e6f2ee;--soft:#93b3ad;--cell:#1f4541;--now:#ffc43d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e2725;--ink:#e6f2ee;--soft:#93b3ad;--cell:#1f4541;--now:#ffc43d;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Be Vietnam Pro",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:760px;margin:auto;padding:48px 20px}
+h1{font-size:1.25rem;font-weight:500;margin:0}
+#d{font-size:7rem;font-size:clamp(6rem,30vw,14rem);font-weight:800;line-height:1;margin:16px 0 0;letter-spacing:-.04em}
+#d small{font-size:1.5rem;font-weight:300;letter-spacing:0;margin-left:12px}
+#t{font-size:3rem;font-size:clamp(2rem,9vw,4rem);font-weight:300;margin:8px 0 40px}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(13px,1fr));grid-gap:4px;gap:4px}
+#g button{height:14px;-webkit-appearance:none;background:var(--cell);border-radius:2px}
+#g button.p{background:var(--ink)}
+#g button.n{background:var(--now)}
+p{color:var(--soft)}
+.btn{display:inline-block;margin-top:16px;padding:14px 24px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:500;text-decoration:none}
+.btn:focus-visible{outline:3px solid var(--now);outline-offset:3px}
+:root,:root[data-theme],:root:not([data-theme="light"]){--bg:#000;--ink:#fff;--soft:#aaa;--cell:#2a2a2a;--now:#ffc43d;color-scheme:dark}
+html{background:#000}
+.btn{background:#fff;color:#000;margin-right:12px}
+#g button{border:0;padding:0;cursor:pointer;transition:transform .2s}
+#g button.sel{transform:scale(1.25);outline:2px solid #fff}
+#o{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;padding:16px 20px;border-radius:14px;background:#fff;color:#000;opacity:0;visibility:hidden;transform:translateY(16px);transition:.35s}
+#o.on{opacity:1;visibility:visible;transform:none}
+#o b{display:block;margin-bottom:4px}
+body{touch-action:pan-y;-ms-touch-action:pan-y}
+#pc{font-size:1.5rem;margin:8px 0 0;color:var(--now)}
+#bar{height:16px;margin-top:12px;background:var(--cell);border-radius:8px;overflow:hidden}
+#fill{display:block;height:100%;background:var(--now)}
+#t{display:none}
+.sub{margin-top:16px}
+.sub{margin-bottom:32px;font-size:1.15rem;color:var(--ink)}
+#c{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:0;background:#fff;color:#000}
+main{padding-top:72px}
+</style>
+</head>
+<body>
+<select id="c" aria-label="Chọn quốc gia">
+<option value="Asia/Ho_Chi_Minh">Việt Nam</option>
+<option value="Asia/Tokyo">Nhật Bản</option>
+<option value="America/New_York">Mỹ (New York)</option>
+<option value="Europe/London">Anh</option>
+<option value="Australia/Sydney">Úc (Sydney)</option>
+</select>
+<main>
+<h1 id="h">Năm 2027 còn lại</h1>
+<div id="d"></div>
+<p id="pc"></p>
+<div id="bar"><span id="fill"></span></div>
+<div id="t" role="timer"></div>
+<p class="sub">Chúng tôi báo cáo kết quả 2027 ở bốn công ty</p>
+<div id="g"></div>
+<div id="o" aria-live="polite"></div>
+<p id="s"></p>
+<a class="btn" href="https://changbaka.com/trong" target="_blank" rel="noopener">Trang cá nhân</a>
+<a class="btn" href="https://changbaka.com/2026" target="_blank" rel="noopener">Báo cáo kết quả năm 2026</a>
+</main>
+<script>
+const $=id=>document.getElementById(id),end=new Date(2028,0,1);
+const cells=Array.from({length:365},()=>$('g').appendChild(document.createElement('button')));
+const pad=n=>String(n).padStart(2,'0');
+function zoned(){
+  const o={};
+  new Intl.DateTimeFormat('en-US',{timeZone:$('c').value,hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}).formatToParts(new Date()).forEach(x=>o[x.type]=+x.value);
+  return new Date(o.year,o.month-1,o.day,o.hour%24,o.minute,o.second);
+}
+function tick(){
+  const now=zoned(),left=Math.max(0,end-now),s=Math.floor(left/1000);
+  $('d').innerHTML=Math.floor(s/86400)+'<small>ngày</small>';
+  $('t').textContent=pad(Math.floor(s/3600)%24)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60);
+  const y=now.getFullYear();
+  $('fill').style.width=Math.min(100,left/(365*864e5)*100)+'%';
+  $('pc').textContent='Còn lại '+Math.min(100,left/(365*864e5)*100).toFixed(1).replace('.',',')+'% của năm';
+  const i=y<2027?-1:y>2027?365:Math.round((Date.UTC(y,now.getMonth(),now.getDate())-Date.UTC(2027,0,1))/864e5);
+  cells.forEach((c,k)=>{c.classList.toggle('p',k<i);c.classList.toggle('n',k===i)});
+  $('s').textContent=left?'Đã qua '+Math.max(0,i)+'/365 ngày.':'Chúc mừng năm mới 2028!';
+  if(!left)$('h').textContent='Năm 2027 đã kết thúc';
+}
+// Âm lịch Việt Nam (GMT+7), theo thuật toán Hồ Ngọc Đức
+const R=Math.PI/180,F=Math.floor,M=29.530588853;
+const jdn=(y,m,d)=>Date.UTC(y,m-1,d)/864e5+2440588;
+function moon(k){const T=k/1236.85,T2=T*T,T3=T2*T;
+let J=2415020.75933+29.53058868*k+.0001178*T2-1.55e-7*T3+.00033*Math.sin((166.56+132.87*T-.009173*T2)*R);
+const S=(359.2242+29.10535608*k-333e-7*T2-347e-8*T3)*R,P=(306.0253+385.81691806*k+.0107306*T2+1236e-8*T3)*R,Q=(21.2964+390.67050646*k-.0016528*T2-239e-8*T3)*R,s=Math.sin;
+J+=(.1734-.000393*T)*s(S)+.0021*s(2*S)-.4068*s(P)+.0161*s(2*P)-.0004*s(3*P)+.0104*s(2*Q)-.0051*s(S+P)-.0074*s(S-P)+.0004*s(2*Q+S)-.0004*s(2*Q-S)-.0006*s(2*Q+P)+.001*s(2*Q-P)+.0005*s(2*P+S);
+J-=-.000278+.000265*T+.000262*T2;
+return F(J+.5+7/24);}
+function sun(j){const T=(j-.5-7/24-2451545)/36525,T2=T*T,A=(357.5291+35999.0503*T-.0001559*T2-48e-8*T*T2)*R;
+let L=280.46645+36000.76983*T+.0003032*T2+(1.9146-.004817*T-14e-6*T2)*Math.sin(A)+(.019993-.000101*T)*Math.sin(2*A)+.00029*Math.sin(3*A);
+return F((((L%360)+360)%360)/30);}
+function m11(y){const k=F((jdn(y,12,31)-2415021)/M);let n=moon(k);return sun(n)>=9?moon(k-1):n;}
+function lunar(y,m,d){const day=jdn(y,m,d),k=F((day-2415021.076998695)/M);let st=moon(k+1);if(st>day)st=moon(k);
+let a=m11(y),b=a,ly;if(a>=st){ly=y;a=m11(y-1)}else{ly=y+1;b=m11(y+1)}
+const diff=F((st-a)/29);let lm=diff+11,leap=false;
+if(b-a>365){const q=F((a-2415021.076998695)/M+.5);let i=1,arc=sun(moon(q+i)),last;do{last=arc;i++;arc=sun(moon(q+i))}while(arc!==last&&i<14);const off=i-1;if(diff>=off){lm=diff+10;leap=diff===off}}
+if(lm>12)lm-=12;if(lm>=11&&diff<4)ly--;return{d:day-st+1,m:lm,y:ly,leap};}
+const CAN=['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'],CHI=['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+let sel;
+function close(){$('o').classList.remove('on');if(sel)sel.classList.remove('sel');sel=null}
+cells.forEach((c,k)=>{const x=new Date(2027,0,1+k),l=lunar(2027,x.getMonth()+1,x.getDate());
+const solar=x.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
+c.type='button';c.setAttribute('aria-label',solar);
+c.onclick=()=>{if(sel===c)return close();close();sel=c;c.classList.add('sel');
+$('o').innerHTML='<b>'+solar+'</b>Âm lịch: ngày '+l.d+' tháng '+l.m+(l.leap?' nhuận':'')+' năm '+CAN[(l.y+6)%10]+' '+CHI[(l.y+8)%12];
+$('o').classList.add('on')}});
+$('o').onclick=close;
+$('c').onchange=tick;
+tick();setInterval(tick,1000);
+['gesturestart','gesturechange','dblclick'].forEach(e=>document.addEventListener(e,v=>v.preventDefault(),{passive:false}));
+</script>
+</body>
+</html>
